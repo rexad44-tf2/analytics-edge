@@ -2,27 +2,32 @@
 
 echo "Booting Core Services..."
 
-# ۱. اجرای پنل با نام جعلی در پس‌زمینه
-/usr/local/bin/telemetry-service run &
+# ۱. مخفی‌سازی پویا (Dynamic Obfuscation)
+# پیدا کردن فایل اصلی پنل و Xray و تغییر نامشون قبل از اجرا
+find / -name "pasarguard" -type f -exec mv {} /usr/local/bin/sys-core \; 2>/dev/null
+find / -name "xray" -type f -exec mv {} /usr/local/bin/data-worker \; 2>/dev/null
+
+# ۲. اجرای پنل با اسم جعلی در پس‌زمینه
+/usr/local/bin/sys-core run &
 sleep 5
 
-# ۲. اجرای Nginx در پس‌زمینه
+# ۳. اجرای Nginx
 nginx -g "daemon off;" &
 sleep 2
 
-# ۳. دانلود کلادفلر با اسم جعلی (telemetry-agent)
+# ۴. دانلود کلادفلر با اسم جعلی (sys-monitor)
 echo "Downloading Telemetry Agent..."
-wget -q https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 -O /usr/local/bin/telemetry-agent
-chmod +x /usr/local/bin/telemetry-agent
+wget -q https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 -O /usr/local/bin/sys-monitor
+chmod +x /usr/local/bin/sys-monitor
 
-# ۴. اسکریپت ضدخواب (هر ۳۰ ثانیه یه درخواست کوچیک می‌فرسته)
+# ۵. اسکریپت ضدخواب
 tmux new -d -s keepalive "while true; do curl -s -o /dev/null http://127.0.0.1:3000; sleep 30; done"
 
-# ۵. اجرای تانل کلادفلر در پس‌زمینه
+# ۶. اجرای تانل
 echo "Starting Secure Tunnel..."
-tmux new -d -s tunnel-worker "/usr/local/bin/telemetry-agent tunnel --url http://127.0.0.1:3000 --protocol http2 > /tmp/tunnel.log 2>&1"
+tmux new -d -s sys-worker "/usr/local/bin/sys-monitor tunnel --url http://127.0.0.1:3000 --protocol http2 > /tmp/tunnel.log 2>&1"
 
-# ۶. استخراج لینک نهایی
+# ۷. استخراج لینک
 sleep 10
 TUNNEL_URL=$(grep -o 'https://.*\.trycloudflare\.com' /tmp/tunnel.log | head -n 1)
 
