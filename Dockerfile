@@ -1,4 +1,4 @@
-FROM pasarguard/pasarguard:latest
+FROM pasarguard/panel:latest
 
 # نصب پیش‌نیازها برای مخفی‌کاری، تانل و Nginx
 RUN apt-get update && apt-get install -y nginx wget curl tmux iputils-ping && rm -rf /var/lib/apt/lists/*
